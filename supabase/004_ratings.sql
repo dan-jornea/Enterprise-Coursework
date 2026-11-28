@@ -149,7 +149,6 @@ language plpgsql set search_path = public as $$
 declare
   me uuid := auth.uid();
   wanted items;
-  offered items;
 begin
   -- Only requests that come straight from the app are checked. accept_offer(), the seed
   -- script and the SQL editor run as other database roles and are left alone.
@@ -166,20 +165,17 @@ begin
     if wanted.owner_id = new.offerer_id then
       raise exception 'You can''t make an offer on your own listing.';
     end if;
-    if new.offered_item_id is not null then
-      select * into offered from items where id = new.offered_item_id;
-      if offered.id is null or offered.owner_id <> new.offerer_id or offered.status <> 'available' then
-        raise exception 'You can only offer one of your own available listings.';
-      end if;
+    if new.cash_pence <= 0 then
+      raise exception 'A buy offer must include a cash amount.';
     end if;
     return new;
   end if;
 
   -- After an offer is sent, the only thing a student may change is its status.
-  if (new.id, new.wanted_item_id, new.offered_item_id, new.offerer_id, new.cash_pence,
+  if (new.id, new.wanted_item_id, new.offerer_id, new.cash_pence,
       new.message, new.meetup_spot, new.meetup_when, new.created_at)
      is distinct from
-     (old.id, old.wanted_item_id, old.offered_item_id, old.offerer_id, old.cash_pence,
+     (old.id, old.wanted_item_id, old.offerer_id, old.cash_pence,
       old.message, old.meetup_spot, old.meetup_when, old.created_at) then
     raise exception 'An offer can''t be changed after it is sent. Withdraw it and send a new one.';
   end if;
@@ -203,8 +199,8 @@ create trigger trade_offers_guard
   before insert or update on trade_offers
   for each row execute function guard_trade_offer();
 
--- 7. Accepting an offer. Same as before, plus: both listings must still be available, and every
---    other pending offer that involves either listing is closed, so nothing is traded twice.
+-- 7. Accepting an offer. The listing must still be available, and every other pending offer
+--    for that listing is closed so it cannot be traded twice.
 create or replace function accept_offer(offer_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -216,18 +212,17 @@ begin
     raise exception 'Only the item owner can accept this offer.';
   end if;
 
-  -- Lock both listings, then make sure neither was traded in the meantime.
-  perform 1 from items where id in (o.wanted_item_id, o.offered_item_id) order by id for update;
-  if exists (select 1 from items where id in (o.wanted_item_id, o.offered_item_id) and status <> 'available') then
-    raise exception 'One of the items in this offer is no longer available.';
+  -- Lock the listing, then make sure it was not traded in the meantime.
+  perform 1 from items where id = o.wanted_item_id for update;
+  if exists (select 1 from items where id = o.wanted_item_id and status <> 'available') then
+    raise exception 'This item is no longer available.';
   end if;
 
   update trade_offers set status = 'accepted' where id = offer_id;
   update trade_offers set status = 'declined'
   where id <> offer_id and status = 'pending'
-    and (wanted_item_id in (o.wanted_item_id, o.offered_item_id)
-      or offered_item_id in (o.wanted_item_id, o.offered_item_id));
-  update items set status = 'traded' where id in (o.wanted_item_id, o.offered_item_id);
+    and wanted_item_id = o.wanted_item_id;
+  update items set status = 'traded' where id = o.wanted_item_id;
 end $$;
 
 -- 8. The signed-in student's own figures, for their profile page. This is the only place the

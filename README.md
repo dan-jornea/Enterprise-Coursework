@@ -1,6 +1,6 @@
 # UniTrade: student marketplace demo
 
-A students-only marketplace for buying, selling and swapping, with end-of-year storage and collection. Built as the website demo for the CM32027 coursework. It's designed for desktop and laptop screens.
+A students-only marketplace for buying and selling, with end-of-year storage and collection. Built as the website demo for the CM32027 coursework. It's designed for desktop and laptop screens.
 
 **Stack:** Next.js (App Router, TypeScript) + Supabase (auth, Postgres, row level security, storage). Icons from `lucide-react`.
 
@@ -8,6 +8,7 @@ A students-only marketplace for buying, selling and swapping, with end-of-year s
 
 1. Create a free project at supabase.com.
 2. In **SQL Editor**, run `supabase/schema.sql`, then `supabase/002_demo_features.sql`. If you ran `schema.sql` already, only run `002`.
+ For an existing database, also run `supabase/005_remove_swaps.sql` after the existing migrations.
 3. Copy `.env.example` to `.env.local` and fill in the URL, the anon key and the service role key (**Project Settings > API**).
 4. Run:
 
@@ -28,9 +29,9 @@ Open http://localhost:3000.
 | Interview task (Feedback Plan, Part 3) | Page |
 |---|---|
 | 1. Sign up and verify your student account | `/login`: only `@bath.ac.uk` emails, confirmation link by email. The SSO button explains that it isn't connected yet. |
-| 2. List an item you want to sell | `/items/new`: photo, category, condition, pickup place and time, price, open to swaps, live preview |
+| 2. List an item you want to sell | `/items/new`: photo, category, condition, pickup place and time, price, live preview |
 | 3. Find a bike or kitchen items | `/`: search, category and location filters, sorting |
-| 4. Offer to swap one of your items | `/items/[id]`: swap (item + optional cash) or buy, safe exchange spot, day and time. Replies on `/offers`. |
+| 4. Make a cash offer on an item | `/items/[id]`: buy offer, safe exchange spot, day and time. Replies on `/offers`. |
 | 5. Lots of things left on your last day | `/storage`: sell to the partner or store over summer, with an estimate |
 | 6. Something about a listing looks wrong | "Report this listing" on every item page (saved to `reports`) |
 
@@ -59,7 +60,7 @@ Once `004` has been run, `npm run seed` also gives the demo sellers some past tr
 ## Honest limits (say these in the report)
 
 - **SSO** isn't connected. Real University of Bath SSO needs the university's approval.
-- **Payments** aren't taken online. Students pay or swap in person.
+- **Payments** aren't taken online. Students pay in person.
 - **Reports** are stored, but there's no admin screen yet. Read them in the Supabase table editor.
 - **Collection requests** are stored only. No partner receives them yet.
 - **Photos** are in a public bucket. Anyone with a photo's link can view it, but listings themselves are students-only.

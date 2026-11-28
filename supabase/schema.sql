@@ -46,8 +46,7 @@ create table items (
   description text,
   category text not null check (category in ('bike','books','clothes','electronics','furniture','other')),
   condition text check (condition in ('new','good','fair','worn')),
-  price_pence int check (price_pence >= 0),      -- null = trade only
-  open_to_trade boolean not null default true,
+  price_pence int check (price_pence >= 0),
   status text not null default 'available' check (status in ('available','pending','traded')),
   created_at timestamptz not null default now()
 );
@@ -64,11 +63,10 @@ create trigger items_set_university
   before insert on items
   for each row execute function set_item_university();
 
--- 4. Trade offers: swap one item for another, with an optional cash top-up.
+-- 4. Buy offers: make a cash offer on an item.
 create table trade_offers (
   id uuid primary key default gen_random_uuid(),
   wanted_item_id uuid not null references items(id) on delete cascade,
-  offered_item_id uuid references items(id) on delete set null, -- null = cash only
   offerer_id uuid not null references profiles(id) on delete cascade,
   cash_pence int not null default 0 check (cash_pence >= 0),
   message text,
@@ -132,7 +130,7 @@ begin
   update trade_offers set status = 'accepted' where id = offer_id;
   update trade_offers set status = 'declined'
     where wanted_item_id = o.wanted_item_id and id <> offer_id and status = 'pending';
-  update items set status = 'traded' where id in (o.wanted_item_id, o.offered_item_id);
+  update items set status = 'traded' where id = o.wanted_item_id;
 end $$;
 
 create policy "make offers" on trade_offers for insert to authenticated

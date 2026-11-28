@@ -29,7 +29,7 @@ export default function NavBar() {
       <div className="nav-inner">
         <Link href="/" className="brand">
           <span className="brand-mark">
-            <ArrowLeftRight size={18} strokeWidth={2.4} />
+            <ArrowLeftRight size={21} strokeWidth={2.4} />
           </span>
           <span>
             <strong>{BRAND}</strong>
@@ -51,7 +51,7 @@ export default function NavBar() {
           {!loading && user && (
             <>
               <Link href="/items/new" className="btn btn-primary">
-                <Plus size={16} /> Sell or swap
+                <Plus size={16} /> List an item
               </Link>
               <Link href="/account" className="nav-user" title={user.email ?? ""}>
                 <Avatar name={profile?.display_name ?? user.email} size={34} />
